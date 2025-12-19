@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radiance HVAC — Request Service</title>
+  <meta name="description" content="Radiance HVAC — request service. Submits directly to FieldOS and sends an SMS confirmation." />
+
+  <style>
+    :root{
+      --bg0:#060813;
+      --bg1:#0B1024;
+      --panel:#0E1631;
+      --panel2:#0B122A;
+      --stroke: rgba(255,255,255,0.14);
+      --stroke2: rgba(255,255,255,0.10);
+      --text:#EAF0FF;
+      --muted: rgba(234,240,255,0.72);
+      --muted2: rgba(234,240,255,0.55);
+      --accent:#7C5CFF;
+      --accent2:#00E5FF;
+      --ok:#2FE39A;
+      --danger:#FF4D6D;
+      --shadow: 0 16px 40px rgba(0,0,0,0.45);
+      --r: 18px;
+      --max: 980px;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(900px 600px at 15% 0%, rgba(124,92,255,0.25), transparent 55%),
+        radial-gradient(800px 520px at 85% 10%, rgba(0,229,255,0.18), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+      color-scheme: dark;
+    }
+
+    /* Subtle grid */
+    .grid{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      opacity:0.10;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.07) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+
+    .wrap{max-width:var(--max); margin:0 auto; padding: 18px 16px 80px;}
+
+    /* Header */
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding: 14px 14px;
+      border: 1px solid var(--stroke);
+      border-radius: 999px;
+      background: rgba(10, 14, 30, 0.92);
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 14px;
+      z-index: 10;
+    }
+
+    .brand{display:flex; align-items:center; gap:10px; min-width: 220px;}
+    .logo{
+      width:38px; height:38px;
+      border-radius: 14px;
+      background:
+        radial-gradient(16px 16px at 30% 35%, rgba(255,255,255,0.9), rgba(255,255,255,0) 70%),
+        conic-gradient(from 210deg, var(--accent), var(--accent2), var(--ok), var(--accent));
+      box-shadow: 0 10px 30px rgba(124,92,255,0.22);
+    }
+    .brand h1{margin:0; font-size: 14px; letter-spacing:0.3px;}
+    .brand p{margin:0; font-size: 12px; color: var(--muted2);}
+
+    .nav{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+
+    .pill{
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 8px 12px;
+      border: 1px solid var(--stroke2);
+      background: rgba(255,255,255,0.04);
+      border-radius: 999px;
+      white-space:nowrap;
+    }
+
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      padding: 11px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: linear-gradient(135deg, rgba(124,92,255,0.95), rgba(0,229,255,0.88));
+      color: #061024;
+      font-weight: 900;
+      letter-spacing:0.2px;
+      cursor:pointer;
+      user-select:none;
+      box-shadow: 0 16px 40px rgba(0,229,255,0.12);
+      transition: transform .15s ease, filter .15s ease;
+    }
+    .btn:hover{transform: translateY(-1px); filter: brightness(1.03)}
+    .btn:active{transform: translateY(0px); filter: brightness(0.99)}
+
+    .btn.secondary{
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      border-color: var(--stroke2);
+      box-shadow:none;
+    }
+
+    /* Main */
+    .hero{
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: var(--r);
+      border: 1px solid var(--stroke);
+      background: rgba(12, 18, 42, 0.88);
+      box-shadow: var(--shadow);
+    }
+
+    .kicker{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+    .dot{width:10px; height:10px; border-radius:999px; background: linear-gradient(135deg, var(--ok), var(--accent2)); box-shadow: 0 0 18px rgba(0,229,255,0.26);}
+
+    .hero h2{margin: 0 0 8px; font-size: clamp(24px, 3.2vw, 38px); letter-spacing: -0.6px;}
+    .hero p{margin:0; color: var(--muted); line-height: 1.6; max-width: 80ch;}
+
+    .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top: 14px;}
+
+    /* Form card */
+    .card{
+      margin-top: 14px;
+      padding: 18px;
+      border-radius: var(--r);
+      border: 1px solid var(--stroke);
+      background: rgba(10, 14, 30, 0.92);
+      box-shadow: var(--shadow);
+    }
+
+    .cardHead{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+    .cardHead h3{margin:0; font-size: 16px; letter-spacing:-0.2px;}
+    .sub{margin-top: 6px; color: var(--muted2); font-size: 12.5px; line-height: 1.45;}
+
+    form{display:grid; gap: 10px; margin-top: 12px;}
+    .row{display:grid; grid-template-columns: 1fr 1fr; gap: 10px;}
+
+    label{display:block; font-size: 12.5px; color: var(--muted2); margin: 2px 0 6px;}
+    input, select, textarea{
+      width:100%;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      outline:none;
+      transition: border-color .15s ease;
+    }
+    input:focus, select:focus, textarea:focus{border-color: rgba(0,229,255,0.48)}
+    textarea{min-height: 96px; resize: vertical;}
+
+    .inline{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+      margin-top: 6px;
+    }
+
+    .toggle{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+      font-size: 12.5px;
+      user-select:none;
+    }
+    .toggle input{width:auto; margin:0;}
+
+    .submitRow{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top: 4px;}
+
+    .spinner{
+      width:16px; height:16px;
+      border-radius:999px;
+      border: 2px solid rgba(234,240,255,0.22);
+      border-top-color: rgba(234,240,255,0.95);
+      animation: spin .8s linear infinite;
+      display:none;
+    }
+    @keyframes spin{to{transform: rotate(360deg)}}
+
+    .notice{font-size: 12px; color: var(--muted2); line-height: 1.45;}
+
+    .toast{
+      display:none;
+      margin-top: 12px;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.04);
+    }
+    .toast.ok{border-color: rgba(47,227,154,0.35); background: rgba(47,227,154,0.10)}
+    .toast.err{border-color: rgba(255,77,109,0.45); background: rgba(255,77,109,0.10)}
+    .toast b{display:block; margin-bottom: 3px;}
+
+    /* Footer */
+    footer{
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.10);
+      color: var(--muted2);
+      font-size: 12.5px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    @media (max-width: 860px){
+      .brand{min-width: 0;}
+      .row{grid-template-columns: 1fr;}
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      .spinner{animation:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="grid" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Radiance HVAC</h1>
+          <p>Philadelphia • Repairs • Installs • Maintenance</p>
+        </div>
+      </div>
+
+      <div class="nav">
+        <span class="pill">Fast intake → FieldOS lead</span>
+        <button class="btn" type="button" id="jumpBtn">Request Service</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-label="Intro">
+        <div class="kicker"><span class="dot" aria-hidden="true"></span> Clean demo landing page (focus: webform testing)</div>
+        <h2>Request HVAC service — get an SMS confirmation.</h2>
+        <p>
+          This form posts to your FieldOS webform endpoint for tenant <b>radiance-hvac</b>.
+          The page intentionally keeps everything minimal so you can test submissions quickly.
+        </p>
+        <div class="actions">
+          <button class="btn secondary" type="button" id="fillSample">Fill sample</button>
+          <button class="btn secondary" type="button" id="clearForm">Clear</button>
+        </div>
+      </section>
+
+      <section class="card" id="formSection" aria-label="Service Request Form">
+        <div class="cardHead">
+          <div>
+            <h3>Service request form</h3>
+            <div class="sub">We store your request as a lead and send an SMS confirmation (if enabled).</div>
+          </div>
+          <span class="pill">POST /api/v1/webform/submit</span>
+        </div>
+
+        <form id="serviceForm" autocomplete="on" novalidate>
+          <input type="hidden" name="tenant_slug" value="radiance-hvac" />
+
+          <div class="row">
+            <div>
+              <label for="name">Full name</label>
+              <input id="name" name="name" type="text" placeholder="Jane Doe" required />
+            </div>
+            <div>
+              <label for="phone">Mobile phone</label>
+              <input id="phone" name="phone" type="tel" inputmode="tel" placeholder="(215) 555-1234" required />
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="email">Email (optional)</label>
+              <input id="email" name="email" type="email" placeholder="jane@example.com" />
+            </div>
+            <div>
+              <label for="urgency">Urgency</label>
+              <select id="urgency" name="urgency" required>
+                <option value="NORMAL" selected>Normal</option>
+                <option value="URGENT">Urgent (no heat/AC)</option>
+                <option value="EMERGENCY">Emergency (safety concern)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="address">Street address</label>
+            <input id="address" name="address" type="text" placeholder="456 Oak Street" required />
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="city">City</label>
+              <input id="city" name="city" type="text" value="Philadelphia" required />
+            </div>
+            <div>
+              <label for="state">State</label>
+              <input id="state" name="state" type="text" value="PA" maxlength="2" required />
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="zip_code">ZIP</label>
+              <input id="zip_code" name="zip_code" type="text" inputmode="numeric" placeholder="19103" required />
+            </div>
+            <div>
+              <label for="issue_description">Issue description</label>
+              <textarea id="issue_description" name="issue_description" placeholder="AC not cooling, thermostat blank, unusual noise…" required></textarea>
+            </div>
+          </div>
+
+          <div class="inline">
+            <label class="toggle">
+              <input id="smsToggle" type="checkbox" checked />
+              Send confirmation SMS
+            </label>
+            <label class="toggle">
+              <input id="resetToggle" type="checkbox" checked />
+              Reset form after success
+            </label>
+          </div>
+
+          <div class="submitRow">
+            <button class="btn" id="submitBtn" type="submit">
+              <span class="spinner" id="spinner" aria-hidden="true"></span>
+              <span id="submitText">Submit request</span>
+            </button>
+            <div class="notice">You agree to be contacted by SMS/phone/email. Msg & data rates may apply.</div>
+          </div>
+
+          <div id="toast" class="toast" role="status" aria-live="polite"></div>
+        </form>
+
+        <footer>
+          <div>© <span id="year"></span> Radiance HVAC</div>
+          <div class="notice">Tenant: <b>radiance-hvac</b></div>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // FieldOS endpoint
+    const ENDPOINT = "https://fieldos-service.preview.emergentagent.com/api/v1/webform/submit";
+
+    const form = document.getElementById('serviceForm');
+    const toast = document.getElementById('toast');
+    const submitBtn = document.getElementById('submitBtn');
+    const spinner = document.getElementById('spinner');
+    const submitText = document.getElementById('submitText');
+
+    const smsToggle = document.getElementById('smsToggle');
+    const resetToggle = document.getElementById('resetToggle');
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    document.getElementById('jumpBtn').addEventListener('click', () => {
+      document.getElementById('formSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    document.getElementById('fillSample').addEventListener('click', () => {
+      document.getElementById('name').value = 'Jane Doe';
+      document.getElementById('phone').value = '(215) 555-1234';
+      document.getElementById('email').value = 'jane@example.com';
+      document.getElementById('address').value = '456 Oak Street';
+      document.getElementById('city').value = 'Philadelphia';
+      document.getElementById('state').value = 'PA';
+      document.getElementById('zip_code').value = '19103';
+      document.getElementById('issue_description').value = 'AC not cooling.';
+      document.getElementById('urgency').value = 'URGENT';
+    });
+
+    document.getElementById('clearForm').addEventListener('click', () => {
+      form.reset();
+      document.querySelector('input[name="tenant_slug"]').value = 'radiance-hvac';
+      document.getElementById('city').value = 'Philadelphia';
+      document.getElementById('state').value = 'PA';
+      document.getElementById('urgency').value = 'NORMAL';
+      smsToggle.checked = true;
+      resetToggle.checked = true;
+      toast.style.display = 'none';
+    });
+
+    function escapeHtml(str){
+      return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&':'&amp;',
+        '<':'&lt;',
+        '>':'&gt;',
+        '"':'&quot;',
+        "'":'&#39;'
+      }[ch]));
+    }
+
+    // Normalize common phone inputs to E.164 for US.
+    function normalizePhone(raw){
+      const v = String(raw || '').trim();
+      if(!v) return '';
+      if(v.startsWith('+')){
+        const digits = v.replace(/[^0-9]/g, '');
+        return digits.length >= 10 ? `+${digits}` : v;
+      }
+      const digits = v.replace(/[^0-9]/g, '');
+      if(digits.length === 10) return `+1${digits}`;
+      if(digits.length === 11 && digits.startsWith('1')) return `+${digits}`;
+      return v;
+    }
+
+    function showToast(kind, title, message){
+      toast.className = `toast ${kind}`;
+      toast.style.display = 'block';
+      toast.innerHTML = `<b>${escapeHtml(title)}</b><div>${escapeHtml(message)}</div>`;
+    }
+
+    function setLoading(isLoading){
+      submitBtn.disabled = isLoading;
+      submitBtn.style.opacity = isLoading ? '0.85' : '1';
+      spinner.style.display = isLoading ? 'inline-block' : 'none';
+      submitText.textContent = isLoading ? 'Submitting…' : 'Submit request';
+    }
+
+    function collectPayload(){
+      const fd = new FormData(form);
+      return {
+        tenant_slug: fd.get('tenant_slug') || 'radiance-hvac',
+        name: String(fd.get('name') || '').trim(),
+        phone: normalizePhone(fd.get('phone')),
+        email: String(fd.get('email') || '').trim(),
+        address: String(fd.get('address') || '').trim(),
+        city: String(fd.get('city') || '').trim(),
+        state: String(fd.get('state') || '').trim().toUpperCase(),
+        zip_code: String(fd.get('zip_code') || '').trim(),
+        issue_description: String(fd.get('issue_description') || '').trim(),
+        urgency: String(fd.get('urgency') || 'NORMAL').trim(),
+        send_confirmation_sms: Boolean(smsToggle.checked)
+      };
+    }
+
+    function basicValidate(p){
+      const missing = [];
+      if(!p.name) missing.push('name');
+      if(!p.phone) missing.push('phone');
+      if(!p.address) missing.push('address');
+      if(!p.city) missing.push('city');
+      if(!p.state) missing.push('state');
+      if(!p.zip_code) missing.push('zip');
+      if(!p.issue_description) missing.push('issue description');
+      if(!p.urgency) missing.push('urgency');
+
+      if(missing.length) return `Please fill: ${missing.join(', ')}`;
+      const digits = String(p.phone || '').replace(/[^0-9]/g, '');
+      if(digits.length < 10) return 'Please enter a valid phone number.';
+      return null;
+    }
+
+    async function submitLead(payload){
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      let data = null;
+      try { data = await res.json(); } catch (_) {}
+
+      if(!res.ok){
+        const msg = (data && (data.message || data.error)) ? (data.message || data.error) : `Request failed (${res.status}).`;
+        throw new Error(msg);
+      }
+
+      return data;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      toast.style.display = 'none';
+
+      const payload = collectPayload();
+      const err = basicValidate(payload);
+      if(err){
+        showToast('err', 'Fix a couple fields', err);
+        return;
+      }
+
+      setLoading(true);
+      try{
+        const data = await submitLead(payload);
+        if(data && data.success){
+          const msg = data.message || `Thank you, ${payload.name}! Your request has been received.`;
+          showToast('ok', 'Request received', msg);
+
+          if(resetToggle.checked){
+            form.reset();
+            document.querySelector('input[name="tenant_slug"]').value = 'radiance-hvac';
+            document.getElementById('city').value = 'Philadelphia';
+            document.getElementById('state').value = 'PA';
+            document.getElementById('urgency').value = 'NORMAL';
+            smsToggle.checked = true;
+          }
+        } else {
+          showToast('err', 'Submission error', (data && data.message) ? data.message : 'Unexpected response from server.');
+        }
+      } catch (ex){
+        showToast('err', 'Submission failed', ex && ex.message ? ex.message : 'Please try again in a moment.');
+      } finally {
+        setLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>
